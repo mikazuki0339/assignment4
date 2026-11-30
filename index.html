@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AI换脸诈骗第一案 · 屏幕背后的脸是谁</title>
+
+<!-- Tailwind CSS (CDN) -->
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        fontFamily: {
+          serif: ['"Noto Serif SC"', 'Georgia', 'serif'],
+          sans:  ['"Noto Sans SC"', 'system-ui', 'sans-serif'],
+          mono:  ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+        },
+        colors: {
+          ink:   '#000000',
+          paper: '#F4EFE6',
+          blood: '#C8102E',
+          cool:  '#6E8CA6',
+          warm:  '#C9A66B',
+          muted: '#8E8E8E',
+        },
+      },
+    },
+  };
+</script>
+
+<!-- Google Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;500;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+
+<!-- Font Awesome 6 -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+<!-- GSAP 3 + ScrollTrigger -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+
+<style>
+  :root{
+    --ink:#000000; --paper:#F4EFE6; --blood:#C8102E;
+    --cool:#6E8CA6; --warm:#C9A66B; --muted:#8E8E8E;
+    --fit: 1;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; background:#000; color:#fff; font-family:'Noto Sans SC',sans-serif; -webkit-font-smoothing:antialiased; overflow:hidden; height:100%; }
+  html{ scroll-behavior:auto; }
+  body{ overscroll-behavior:none; }
+  /* hide scrollbars but keep scroll functional */
+  ::-webkit-scrollbar{ width:0; height:0; display:none; }
+  html{ scrollbar-width:none; }
+
+  .h-scroll{ position:relative; width:100%; }
+  .track{ display:flex; height:100vh; width:max-content; will-change:transform; }
+  .slide{ position:relative; width:100vw; height:100vh; flex:0 0 100vw; overflow:hidden; }
+
+  /* 16:9 logical stage, centered + scaled to fit viewport */
+  .stage{
+    position:absolute; top:50%; left:50%;
+    width:1920px; height:1080px;
+    transform:translate(-50%,-50%) scale(var(--fit));
+    transform-origin:center center;
+  }
+
+  /* ---------- film grain + vignette (fixed, cinematic) ---------- */
+  .grain{
+    position:fixed; inset:-50%; pointer-events:none; z-index:60; opacity:.07; mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    animation:grain .6s steps(3) infinite;
+  }
+  @keyframes grain{ 0%{transform:translate(0,0)} 33%{transform:translate(-2%,1%)} 66%{transform:translate(1%,-2%)} 100%{transform:translate(0,0)} }
+  .vignette{ position:fixed; inset:0; pointer-events:none; z-index:55;
+    background:radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.55) 100%); }
+  .seam{ position:fixed; top:0; bottom:0; left:50%; width:1px; background:linear-gradient(to bottom, transparent, rgba(200,16,46,.5), transparent); z-index:50; pointer-events:none; }
+
+  /* ---------- type helpers ---------- */
+  .t-serif{ font-family:'Noto Serif SC',Georgia,serif; }
+  .t-sans{ font-family:'Noto Sans SC',sans-serif; }
+  .t-mono{ font-family:'JetBrains Mono',ui-monospace,monospace; }
+  .display{ font-family:'Noto Serif SC',serif; font-weight:900; letter-spacing:-.01em; line-height:.98; }
+
+  /* page meta */
+  .pageno{ position:absolute; bottom:42px; right:56px; font-family:'JetBrains Mono',monospace; font-size:14px; letter-spacing:.25em; color:rgba(255,255,255,.5); z-index:5; }
+  .slide.light .pageno{ color:rgba(0,0,0,.45); }
+  .corner-tl{ position:absolute; top:44px; left:56px; z-index:5; }
+  .corner-tr{ position:absolute; top:44px; right:56px; z-index:5; }
+  .kicker{ font-family:'JetBrains Mono',monospace; font-size:13px; letter-spacing:.42em; text-transform:uppercase; }
+  .rule{ height:1px; background:currentColor; opacity:.4; }
+
+  /* clip-mask text reveal target */
+  .reveal{ display:inline-block; }
+
+  /* ---------- slide 1 cover ---------- */
+  .cover-bg{ background:#000; }
+  .face-wrap{ position:absolute; right:-40px; top:50%; transform:translateY(-50%); width:1100px; height:1000px; opacity:.92; }
+  .face-seam{ position:absolute; top:0; bottom:0; left:50%; width:2px; background:var(--blood); z-index:3; }
+  .pixel-grid{ position:absolute; inset:0; background-image:linear-gradient(rgba(110,140,166,.12) 1px, transparent 1px), linear-gradient(90deg, rgba(110,140,166,.12) 1px, transparent 1px); background-size:34px 34px; mask-image:linear-gradient(90deg, transparent 30%, #000 70%); -webkit-mask-image:linear-gradient(90deg, transparent 30%, #000 70%); }
+  .rec{ display:inline-flex; align-items:center; gap:8px; font-family:'JetBrains Mono',monospace; font-size:12px; letter-spacing:.3em; color:#fff; }
+  .rec-dot{ width:9px; height:9px; border-radius:50%; background:var(--blood); box-shadow:0 0 12px var(--blood); animation:blink 1.4s ease-in-out infinite; }
+  @keyframes blink{ 0%,100%{opacity:1} 50%{opacity:.2} }
+  .particle{ position:absolute; width:3px; height:3px; border-radius:50%; background:rgba(255,255,255,.7); }
+  .bird-mark{ position:absolute; width:120px; opacity:.85; }
+
+  /* ---------- slide 2 summary (paper) ---------- */
+  .paper-bg{ background:var(--paper); color:var(--ink); }
+  .paper-lines{ position:absolute; inset:0; background-image:repeating-linear-gradient(transparent, transparent 47px, rgba(200,16,46,.10) 47px, rgba(200,16,46,.10) 48px); opacity:.7; }
+  .stamp{ position:absolute; top:70px; right:90px; border:3px solid var(--blood); color:var(--blood); padding:8px 18px; font-family:'JetBrains Mono',monospace; font-weight:700; letter-spacing:.3em; transform:rotate(-8deg); font-size:18px; }
+  .fact{ display:grid; grid-template-columns:180px 1fr; gap:24px; padding:22px 0; border-bottom:1px solid rgba(0,0,0,.18); align-items:baseline; }
+  .fact dt{ font-family:'JetBrains Mono',monospace; font-size:13px; letter-spacing:.22em; color:var(--blood); text-transform:uppercase; }
+  .fact dd{ margin:0; font-family:'Noto Serif SC',serif; font-size:30px; font-weight:600; }
+
+  /* ---------- line A virtual ---------- */
+  .virtual-bg{ background:#05070a; }
+  .mosaic{ position:absolute; right:60px; top:50%; transform:translateY(-50%); width:760px; height:760px; }
+  .scanline{ position:absolute; inset:0; background:repeating-linear-gradient(0deg, rgba(110,140,166,.07) 0 2px, transparent 2px 4px); pointer-events:none; }
+  .kw{ font-family:'Noto Serif SC',serif; font-weight:700; color:var(--cool); opacity:.55; }
+
+  /* ---------- line B real ---------- */
+  .real-bg{ background:#0a0806; }
+  .warm-glow{ position:absolute; right:-120px; top:50%; transform:translateY(-50%); width:900px; height:900px; border-radius:50%; background:radial-gradient(circle, rgba(201,166,107,.28), transparent 62%); }
+  .phone-figure{ position:absolute; right:180px; top:50%; transform:translateY(-50%); width:520px; height:820px; }
+  .clock{ font-family:'JetBrains Mono',monospace; color:var(--warm); }
+
+  /* ---------- intersection split ---------- */
+  .intersect-bg{ background:#000; }
+  .half{ position:absolute; top:0; bottom:0; width:50%; }
+  .half.left{ left:0; background:linear-gradient(90deg, #070b10 0%, #0d141c 100%); }
+  .half.right{ right:0; background:linear-gradient(90deg, #1a1209 0%, #0a0806 100%); }
+  .seam-v{ position:absolute; top:0; bottom:0; left:50%; width:3px; background:var(--blood); transform:translateX(-50%); z-index:4; box-shadow:0 0 30px rgba(200,16,46,.6); }
+  .tl-item{ display:flex; gap:18px; align-items:flex-start; margin:26px 0; }
+  .tl-num{ font-family:'JetBrains Mono',monospace; font-size:13px; color:var(--blood); min-width:26px; padding-top:4px; }
+  .tl-text{ font-family:'Noto Serif SC',serif; font-size:24px; color:#fff; }
+  .half.left .tl-text{ color:#cdd9e6; }
+  .half.right .tl-text{ color:#f0e4cf; }
+
+  /* ---------- evidence close-up ---------- */
+  .evidence-bg{ background:#060606; }
+  .screen-frame{ position:absolute; right:120px; top:50%; transform:translateY(-50%); width:760px; height:520px; border:1px solid rgba(255,255,255,.18); background:#0a0a0a; overflow:hidden; }
+  .annot{ position:absolute; }
+  .annot circle{ fill:none; stroke:var(--blood); stroke-width:2; }
+  .annot line{ stroke:var(--blood); stroke-width:1.5; stroke-dasharray:4 4; }
+  .annot text{ fill:var(--blood); font-family:'JetBrains Mono',monospace; font-size:12px; letter-spacing:.1em; }
+  .magnifier{ position:absolute; right:120px; top:50%; transform:translate(-140px,-180px); width:180px; height:180px; border:3px solid #fff; border-radius:50%; background:rgba(0,0,0,.3); backdrop-filter:contrast(1.4); z-index:5; }
+  .magnifier::after{ content:''; position:absolute; width:60px; height:6px; background:#fff; bottom:-22px; right:-18px; transform:rotate(45deg); border-radius:3px; }
+
+  /* ---------- reveal ---------- */
+  .reveal-bg{ background:linear-gradient(135deg, #1a0006 0%, #000 60%); }
+  .face-shatter{ position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:1200px; height:1000px; }
+  .shard{ position:absolute; background:#fff; opacity:.9; }
+  .crowd-sil{ position:absolute; left:50%; top:62%; transform:translate(-50%,-50%); width:900px; height:400px; opacity:0; }
+
+  /* ---------- reflection ---------- */
+  .reflection-bg{ background:var(--paper); color:var(--ink); }
+  .qcard{ border:1px solid rgba(0,0,0,.25); background:rgba(255,255,255,.6); padding:48px 44px; position:relative; min-height:280px; }
+  .qnum{ font-family:'JetBrains Mono',monospace; color:var(--blood); font-size:14px; letter-spacing:.3em; }
+  .qmark{ position:absolute; top:18px; right:30px; font-family:'Noto Serif SC',serif; font-weight:900; font-size:120px; color:var(--blood); opacity:.16; line-height:1; }
+  .qtext{ font-family:'Noto Serif SC',serif; font-weight:600; font-size:30px; line-height:1.45; margin-top:30px; }
+
+  /* ---------- closing ---------- */
+  .closing-bg{ background:#000; }
+  .closing-quote{ font-family:'Noto Serif SC',serif; font-weight:500; font-size:54px; line-height:1.6; letter-spacing:.02em; }
+
+  /* ---------- fixed UI ---------- */
+  .ui-layer{ position:fixed; inset:0; z-index:70; pointer-events:none; }
+  .ui-layer .clickable{ pointer-events:auto; }
+  .nav-btn{ position:absolute; bottom:20px; width:46px; height:46px; border:1px solid rgba(255,255,255,.3); background:rgba(0,0,0,.3); color:#fff; display:flex; align-items:center; justify-content:center; border-radius:50%; cursor:pointer; transition:all .3s ease; backdrop-filter:blur(4px); opacity:.75; z-index:80; }
+  .nav-btn:hover{ opacity:1; background:var(--blood); border-color:var(--blood); }
+  .nav-prev{ left:34px; }
+  .nav-next{ right:34px; }
+  .indicator{ position:absolute; bottom:28px; left:50%; transform:translateX(-50%); display:flex; align-items:center; gap:16px; }
+  .indicator .num{ font-family:'JetBrains Mono',monospace; font-size:13px; letter-spacing:.25em; color:rgba(255,255,255,.7); }
+  .progress{ width:220px; height:2px; background:rgba(255,255,255,.18); position:relative; overflow:hidden; }
+  .progress > i{ position:absolute; left:0; top:0; bottom:0; width:0%; background:var(--blood); }
+  .brand{ position:absolute; top:26px; left:34px; font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:.4em; color:rgba(255,255,255,.5); }
+  .brand .dot{ color:var(--blood); }
+</style>
+</head>
+
+<body>
+<!-- fixed cinematic overlays -->
+<div class="grain"></div>
+<div class="vignette"></div>
+
+<!-- horizontal scroll track -->
+<div class="h-scroll">
+  <div class="track" id="track">
+
+    <!-- ===================== SLIDE 1 · COVER ===================== -->
+    <section class="slide cover-bg" data-index="0" data-label="封面">
+      <div class="stage">
+        <div class="pixel-grid"></div>
+        <!-- giant profile silhouette, split by red seam -->
+        <div class="face-wrap">
+          <svg viewBox="0 0 1000 1000" width="100%" height="100%" aria-hidden="true">
+            <defs>
+              <linearGradient id="faceg" x1="0" x2="1">
+                <stop offset="0%" stop-color="#ffffff" stop-opacity=".95"/>
+                <stop offset="55%" stop-color="#ffffff" stop-opacity=".9"/>
+                <stop offset="100%" stop-color="#6E8CA6" stop-opacity=".55"/>
+              </linearGradient>
+            </defs>
+            <!-- left: real profile, right: cool digital -->
+            <g fill="url(#faceg)">
+              <path d="M560 120 C720 120 840 250 850 420 C858 560 820 700 720 800 C700 880 640 925 560 930 L560 120 Z"/>
+              <path d="M560 120 C440 120 360 210 340 340 C320 450 350 560 340 640 C300 660 270 690 250 740 C235 780 260 820 320 830 L380 830 C400 880 440 915 500 930 L560 930 L560 120 Z"/>
+              <!-- nose lips chin suggestion (subtle negative) -->
+              <path d="M560 430 C520 440 500 470 505 510 C510 540 540 555 560 552 Z" fill="#000" opacity=".5"/>
+            </g>
+            <!-- red seam line -->
+            <line x1="560" y1="120" x2="560" y2="930" stroke="#C8102E" stroke-width="3" data-draw/>
+          </svg>
+          <div class="face-seam"></div>
+        </div>
+
+        <div class="corner-tl">
+          <div class="kicker" style="color:var(--blood)" data-enter>案件档案 · FILE NO.2023-041</div>
+        </div>
+        <div class="corner-tr rec">
+          <span class="rec-dot"></span><span>REC ● LIVE</span>
+        </div>
+
+        <!-- title block (left) -->
+        <div style="position:absolute; left:120px; top:50%; transform:translateY(-52%); max-width:900px;">
+          <div class="kicker" style="color:#fff; opacity:.7; margin-bottom:38px" data-enter data-delay="0.1">深度报道 · DEEP NARRATIVE</div>
+          <h1 class="display" style="font-size:150px; color:#fff; margin:0;">
+            <span class="reveal" data-enter>AI换脸</span><br/>
+            <span class="reveal" data-enter data-delay="0.12" style="color:var(--blood)">诈骗第一案</span>
+          </h1>
+          <div style="height:2px; width:160px; background:var(--blood); margin:46px 0 30px" data-enter data-delay="0.22"></div>
+          <p class="t-serif" style="font-size:34px; color:#d9d9d9; font-weight:500; margin:0; line-height:1.5;" data-enter data-delay="0.3">
+            屏幕背后的那张脸，<br/>从来不是他。
+          </p>
+        </div>
+
+        <!-- bottom meta line -->
+        <div style="position:absolute; bottom:60px; left:120px; display:flex; gap:56px;" class="t-mono" data-enter data-delay="0.45">
+          <span style="color:rgba(255,255,255,.45); letter-spacing:.2em">2023 · 04</span>
+          <span style="color:rgba(255,255,255,.45); letter-spacing:.2em">包头</span>
+          <span style="color:var(--blood); letter-spacing:.2em">132万</span>
+          <span style="color:rgba(255,255,255,.45); letter-spacing:.2em">10分钟</span>
+        </div>
+
+        <!-- magpie silhouette flying -->
+        <svg class="bird-mark" style="top:120px; right:470px" viewBox="0 0 200 120" data-enter data-delay="0.5">
+          <path fill="#fff" d="M20 62 C45 32 88 22 132 30 C172 37 192 50 198 58 C190 64 172 70 142 72 C162 80 178 90 186 100 C160 96 128 92 98 90 C70 96 44 88 24 72 C14 68 12 65 20 62 Z"/>
+        </svg>
+
+        <!-- particle field -->
+        <div class="particle-field" style="position:absolute; inset:0; pointer-events:none;"></div>
+
+        <div class="pageno">01 / 09</div>
+      </div>
+    </section>
+
+    <!-- ===================== SLIDE 2 · SUMMARY ===================== -->
+    <section class="slide light paper-bg" data-index="1" data-label="案件概要">
+      <div class="stage">
+        <div class="paper-lines"></div>
+        <div class="stamp" data-enter data-delay="0.5">已侦破</div>
+
+        <div class="corner-tl">
+          <div class="kicker" style="color:var(--blood)" data-enter>02 / 案件概要 / CASE BRIEF</div>
+        </div>
+
+        <div style="position:absolute; left:120px; top:150px; max-width:1000px;">
+          <h2 class="t-serif" style="font-size:72px; font-weight:900; margin:0 0 16px; line-height:1.1;" data-enter>
+            十分钟，一通视频电话，<br/>
+            <span style="color:var(--blood)">一百三十二万</span>。
+          </h2>
+          <div class="rule" style="width:120px; margin:34px 0 8px;" data-enter data-delay="0.15"></div>
+          <p class="t-sans" style="font-size:19px; color:#333; max-width:760px; line-height:1.8; margin-top:26px;" data-enter data-delay="0.2">
+            2023 年 4 月，内蒙古包头。一名男子接到"老友"的视频通话，屏幕里的面孔与声音都对得上——十分钟后，他转出了 132 万元。这是国内较早被公开披露的 AI 换脸诈骗大案之一。
+          </p>
+        </div>
+
+        <dl style="position:absolute; left:120px; right:160px; top:470px;">
+          <div class="fact" data-enter><dt>时间 / TIME</dt><dd>2023 年 4 月</dd></div>
+          <div class="fact" data-enter data-delay="0.05"><dt>地点 / PLACE</dt><dd>内蒙古 · 包头</dd></div>
+          <div class="fact" data-enter data-delay="0.10"><dt>受害人 / VICTIM</dt><dd>郭先生（化名）· 个体经营者</dd></div>
+          <div class="fact" data-enter data-delay="0.15"><dt>手段 / METHOD</dt><dd>AI 实时换脸 + 语音拟声合成</dd></div>
+          <div class="fact" data-enter data-delay="0.20"><dt>时长 / DURATION</dt><dd>约 10 分钟的视频通话</dd></div>
+          <div class="fact" data-enter data-delay="0.25"><dt>损失 / LOSS</dt><dd>132 万元（本案）；9 名被害人合计 200 余万元</dd></div>
+          <div class="fact" data-enter data-delay="0.30"><dt>结果 / RESULT</dt><dd>警方跨省抓获嫌疑人，部分资金追回</dd></div>
+        </dl>
+
+        <div class="pageno">02 / 09</div>
+      </div>
+    </section>
+
+    <!-- ===================== SLIDE 3 · LINE A VIRTUAL ===================== -->
+    <section class="slide virtual-bg" data-index="2" data-label="线A·虚拟世界">
+      <div class="stage">
+        <div class="scanline"></div>
+
+        <div class="corner-tl">
+          <div class="kicker" style="color:var(--cool)" data-enter>线 A · VIRTUAL WORLD</div>
+          <div class="t-serif" style="font-size:15px; color:rgba(255,255,255,.5); margin-top:10px; letter-spacing:.1em" data-enter data-delay="0.1">虚拟 / 舆论世界 —— 算法伪造的"在场"</div>
+        </div>
+
+        <!-- mosaic pixel face -->
+        <div class="mosaic" data-enter data-delay="0.2">
+          <svg viewBox="0 0 760 760" width="100%" height="100%">
+            <defs>
+              <mask id="facemask">
+                <path fill="#fff" d="M380 90 C520 90 640 200 660 360 C676 490 640 620 540 700 C510 760 450 800 380 800 C310 800 250 760 220 700 C120 620 84 490 100 360 C120 200 240 90 380 90 Z"/>
+              </mask>
+            </defs>
+            <g mask="url(#facemask)">
+              <g fill="none" stroke="#6E8CA6" stroke-width="1" opacity=".5">
+                <!-- grid generated via pattern -->
+              </g>
+              <g id="cells"></g>
+            </g>
+            <path d="M380 90 C520 90 640 200 660 360 C676 490 640 620 540 700 C510 760 450 800 380 800 C310 800 250 760 220 700 C120 620 84 490 100 360 C120 200 240 90 380 90 Z" fill="none" stroke="#6E8CA6" stroke-width="1.5" opacity=".8"/>
+            <line x1="380" y1="90" x2="380" y2="800" stroke="#C8102E" stroke-width="2" data-draw/>
+          </svg>
+        </div>
+
+        <div style="position:absolute; left:120px; top:50%; transform:translateY(-50%); max-width:880px;">
+          <h2 class="display" style="font-size:130px; color:#fff; margin:0;" data-enter>
+            被<span style="color:var(--cool)">生成</span>的脸
+          </h2>
+          <div style="height:2px; width:140px; background:var(--blood); margin:40px 0 28px" data-enter data-delay="0.12"></div>
+          <p class="t-serif" style="font-size:32px; color:#cfd8e3; line-height:1.55; margin:0;" data-enter data-delay="0.2">
+            诈骗者用算法，伪造了一整个"在场"。<br/>
+            一张脸、一段声音、一种熟悉的语气——<br/>
+            全部由模型实时演算，喂进你的屏幕。
+          </p>
+          <div style="margin-top:46px; display:flex; gap:22px; flex-wrap:wrap;" data-enter data-delay="0.32">
+            <span class="kw" style="font-size:26px">训练</span>
+            <span class="kw" style="font-size:26px">·</span>
+            <span class="kw" style="font-size:26px">合成</span>
+            <span class="kw" style="font-size:26px">·</span>
+            <span class="kw" style="font-size:26px">实时</span>
+            <span class="kw" style="font-size:26px">·</span>
+            <span class="kw" style="font-size:26px">克隆</span>
+            <span class="kw" style="font-size:26px">·</span>
+            <span class="kw" style="font-size:26px">投喂</span>
+          </div>
+          <p class="t-mono" style="font-size:13px; color:rgba(255,255,255,.4); letter-spacing:.2em; margin-top:50px" data-enter data-delay="0.42">
+            一段视频通话的两端，至少有一端，是假的。
+          </p>
+        </div>
+
+        <div class="pageno">03 / 09</div>
+      </div>
+    </section>
+
+    <!-- ===================== SLIDE 4 · LINE B REAL ===================== -->
+    <section class="slide real-bg" data-index="3" data-label="线B·真实世界">
+      <div class="stage">
+        <div class="warm-glow"></div>
+
+        <div class="corner-tr" style="text-align:right">
+          <div class="kicker" style="color:var(--warm)" data-enter>线 B · REAL WORLD</div>
+          <div class="t-serif" style="font-size:15px; color:rgba(255,255,255,.5); margin-top:10px; letter-spacing:.1em" data-enter data-delay="0.1">真实 / 当事人世界 —— 被卷入的生活碎片</div>
+        </div>
+
+        <!-- figure with glowing phone -->
+        <div class="phone-figure" data-enter data-delay="0.15">
+          <svg viewBox="0 0 520 820" width="100%" height="100%">
+            <defs>
+              <radialGradient id="screenlight" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#C9A66B" stop-opacity=".9"/>
+                <stop offset="100%" stop-color="#C9A66B" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+            <!-- seated person silhouette -->
+            <g fill="#1a140c">
+              <circle cx="270" cy="250" r="90"/>
+              <path d="M160 820 C150 640 180 500 230 420 C180 400 150 360 150 300 C150 240 200 200 270 200 C340 200 390 240 390 300 C390 360 360 400 310 420 C360 500 390 640 380 820 Z"/>
+            </g>
+            <!-- phone in hand, glowing -->
+            <rect x="232" y="388" width="76" height="150" rx="10" fill="#0a0a0a" stroke="#333" stroke-width="2"/>
+            <circle cx="270" cy="463" r="150" fill="url(#screenlight)"/>
+            <rect x="240" y="400" width="60" height="126" rx="6" fill="#1a1a1a"/>
+            <!-- face reflection on phone -->
+            <rect x="248" y="412" width="44" height="50" fill="#C9A66B" opacity=".5"/>
+          </svg>
+        </div>
+
+        <div style="position:absolute; left:120px; top:50%; transform:translateY(-50%); max-width:900px;">
+          <div class="clock" style="font-size:20px; letter-spacing:.3em; margin-bottom:30px" data-enter>19 : 42</div>
+          <h2 class="display" style="font-size:130px; color:#fff; margin:0;" data-enter>
+            被<span style="color:var(--warm)">卷入</span>的生活
+          </h2>
+          <div style="height:2px; width:140px; background:var(--warm); margin:40px 0 28px" data-enter data-delay="0.12"></div>
+          <p class="t-serif" style="font-size:32px; color:#e8dcc4; line-height:1.55; margin:0;" data-enter data-delay="0.2">
+            那通电话响起时，只是一个普通的傍晚。<br/>
+            他接起来——屏幕里，是一张<br/>
+            他认识了二十年的脸。
+          </p>
+          <div style="margin-top:50px; display:flex; gap:40px;" data-enter data-delay="0.32">
+            <div>
+              <div class="t-mono" style="font-size:12px; color:rgba(255,255,255,.4); letter-spacing:.2em">第一通</div>
+              <div class="t-serif" style="font-size:38px; color:#fff; font-weight:700; margin-top:6px">视频电话</div>
+            </div>
+            <div>
+              <div class="t-mono" style="font-size:12px; color:rgba(255,255,255,.4); letter-spacing:.2em">第十分钟</div>
+              <div class="t-serif" style="font-size:38px; color:var(--warm); font-weight:700; margin-top:6px">132 万转出</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="pageno">04 / 09</div>
+      </div>
+    </section>
+
+    <!-- ===================== SLIDE 5 · INTERSECTION ===================== -->
+    <section class="slide intersect-bg" data-index="4" data-label="双线交汇">
+      <div class="stage">
+        <div class="half left"></div>
+        <div class="half right"></div>
+        <div class="seam-v" data-draw></div>
+
+        <div style="position:absolute; top:80px; left:0; right:0; text-align:center; z-index:5;">
+          <div class="kicker" style="color:#fff" data-enter>双线交汇 / INTERSECTION</div>
+          <h2 class="t-serif" style="font-size:78px; font-weight:900; color:#fff; margin:18px 0 0;" data-enter data-delay="0.1">
+            那通电话 · <span style="color:var(--blood)">19:42</span>
+          </h2>
+        </div>
+
+        <!-- left timeline: virtual -->
+        <div style="position:absolute; left:120px; top:290px; width:700px; z-index:3;">
+          <div class="kicker" style="color:var(--cool)" data-enter data-delay="0.15">虚拟端 · 算法做了什么</div>
+          <div style="margin-top:30px">
+            <div class="tl-item" data-enter data-delay="0.2"><span class="tl-num">01</span><span class="tl-text">采集目标人脸的公开视频片段</span></div>
+            <div class="tl-item" data-enter data-delay="0.25"><span class="tl-num">02</span><span class="tl-text">训练换脸模型 + 克隆声纹</span></div>
+            <div class="tl-item" data-enter data-delay="0.30"><span class="tl-num">03</span><span class="tl-text">实时驱动：脸、口型、表情同步</span></div>
+            <div class="tl-item" data-enter data-delay="0.35"><span class="tl-num">04</span><span class="tl-text">拨出视频通话，扮演"老友"</span></div>
+          </div>
+        </div>
+
+        <!-- right timeline: real -->
+        <div style="position:absolute; right:120px; top:290px; width:700px; z-index:3; text-align:right;">
+          <div class="kicker" style="color:var(--warm)" data-enter data-delay="0.15">真实端 · 他经历了什么</div>
+          <div style="margin-top:30px">
+            <div class="tl-item" data-enter data-delay="0.2" style="justify-content:flex-end"><span class="tl-text" style="text-align:right">电话响起，屏幕亮起</span><span class="tl-num">01</span></div>
+            <div class="tl-item" data-enter data-delay="0.25" style="justify-content:flex-end"><span class="tl-text" style="text-align:right">认出那张熟悉的脸</span><span class="tl-num">02</span></div>
+            <div class="tl-item" data-enter data-delay="0.30" style="justify-content:flex-end"><span class="tl-text" style="text-align:right">"做工程急用钱"，答应借款</span><span class="tl-num">03</span></div>
+            <div class="tl-item" data-enter data-delay="0.35" style="justify-content:flex-end"><span class="tl-text" style="text-align:right">分笔转账，共计 132 万</span><span class="tl-num">04</span></div>
+          </div>
+        </div>
+
+        <div style="position:absolute; bottom:70px; left:0; right:0; text-align:center; z-index:5;">
+          <p class="t-serif" style="font-size:26px; color:#fff; font-style:italic; margin:0;" data-enter data-delay="0.45">
+            两条线在此相撞——虚拟的脸，落进了真实的人生。
+          </p>
+        </div>
+
+        <div class="pageno" style="color:rgba(255,255,255,.6)">05 / 09</div>
+      </div>
+    </section>
+
+    <!-- ===================== SLIDE 6 · EVIDENCE CLOSE-UP ===================== -->
+    <section class="slide evidence-bg" data-index="5" data-label="证据特写">
+      <div class="stage">
+        <div class="corner-tl">
+          <div class="kicker" style="color:var(--blood)" data-enter>06 / 证据特写 / EVIDENCE</div>
+          <div class="t-serif" style="font-size:15px; color:rgba(255,255,255,.5); margin-top:10px" data-enter data-delay="0.1">"特写即有意义" — 破绽不在脸上，在你愿意相信的那一秒</div>
+        </div>
+
+        <h2 class="display" style="position:absolute; left:120px; top:230px; font-size:104px; color:#fff; margin:0; max-width:820px; line-height:1.05;" data-enter>
+          屏幕里的<br/><span style="color:var(--blood)">破绽</span>
+        </h2>
+
+        <!-- screen capture frame -->
+        <div class="screen-frame" data-enter data-delay="0.15">
+          <!-- distorted face mock -->
+          <svg viewBox="0 0 760 520" width="100%" height="100%">
+            <rect width="760" height="520" fill="#111"/>
+            <g fill="none" stroke="#2a2a2a" stroke-width="1">
+              <!-- fake grid -->
+            </g>
+            <!-- crude face -->
+            <g fill="#3a3a3a">
+              <ellipse cx="380" cy="270" rx="170" ry="210"/>
+              <ellipse cx="320" cy="230" rx="22" ry="12" fill="#0a0a0a"/>
+              <ellipse cx="440" cy="230" rx="22" ry="12" fill="#0a0a0a"/>
+              <path d="M340 360 Q380 380 420 360" stroke="#0a0a0a" stroke-width="6" fill="none"/>
+            </g>
+            <!-- glitch blocks -->
+            <g fill="#C8102E" opacity=".7">
+              <rect x="300" y="220" width="40" height="6"/>
+              <rect x="420" y="300" width="55" height="5"/>
+              <rect x="330" y="380" width="80" height="4"/>
+            </g>
+            <g stroke="#C8102E" stroke-width="2" fill="none" opacity=".6">
+              <path d="M250 180 L250 140" data-draw/>
+              <path d="M520 300 L560 300" data-draw/>
+              <path d="M330 430 L330 470" data-draw/>
+            </g>
+          </svg>
+          <div class="magnifier"></div>
+          <!-- annotations -->
+          <svg class="annot" style="left:0; top:0; width:100%; height:100%;">
+            <g data-enter data-delay="0.3">
+              <circle cx="250" cy="180" r="26"/>
+              <line x1="250" y1="154" x2="180" y2="120"/>
+              <text x="40" y="112">眨眼频率异常</text>
+            </g>
+            <g data-enter data-delay="0.4">
+              <circle cx="520" cy="300" r="30"/>
+              <line x1="550" y1="300" x2="620" y2="280"/>
+              <text x="600" y="272">边缘锯齿</text>
+            </g>
+            <g data-enter data-delay="0.5">
+              <circle cx="330" cy="430" r="28"/>
+              <line x1="330" y1="458" x2="280" y2="500"/>
+              <text x="150" y="494">口型延迟 0.3s</text>
+            </g>
+          </svg>
+          <div style="position:absolute; top:12px; left:14px; font-family:'JetBrains Mono',monospace; font-size:11px; color:rgba(255,255,255,.5); letter-spacing:.2em">CAPTURE · 2023-04-XX 19:42:07 · FRAME 0482</div>
+          <div class="rec" style="position:absolute; top:12px; right:14px"><span class="rec-dot"></span>REC</div>
+        </div>
+
+        <div style="position:absolute; left:120px; bottom:140px; max-width:680px;">
+          <p class="t-serif" style="font-size:24px; color:#bbb; line-height:1.7; margin:0;" data-enter data-delay="0.35">
+            事后回看，每一帧都有迹可循：眨眼太规律、边缘有锯齿、口型慢半拍、背景会抖动。<br/>
+            <span style="color:#fff">但在那一刻，他只看见了"老朋友"。</span>
+          </p>
+        </div>
+
+        <div class="pageno">06 / 09</div>
+      </div>
+    </section>
+
+    <!-- ===================== SLIDE 7 · REVEAL ===================== -->
+    <section class="slide reveal-bg" data-index="6" data-label="反转真相">
+      <div class="stage">
+        <div class="corner-tl">
+          <div class="kicker" style="color:var(--blood)" data-enter>07 / 反转 / THE REVEAL</div>
+        </div>
+
+        <!-- shattering face + crowd behind -->
+        <div class="face-shatter">
+          <svg viewBox="0 0 1200 1000" width="100%" height="100%">
+            <!-- crowd of tiny figures behind (negative/positive flip) -->
+            <g class="crowd" fill="#3a0a14" opacity="0">
+              <!-- generated rows of figures -->
+            </g>
+            <!-- face made of shards -->
+            <g class="shards">
+              <path d="M480 150 C640 150 770 270 790 430 L600 500 L480 150 Z" fill="#fff" class="shard-path"/>
+              <path d="M790 430 C800 580 760 720 660 810 L600 500 L790 430 Z" fill="#f2f2f2" class="shard-path"/>
+              <path d="M660 810 C600 870 520 900 440 900 L600 500 L660 810 Z" fill="#e6e6e6" class="shard-path"/>
+              <path d="M440 900 C340 900 260 840 210 760 L600 500 L440 900 Z" fill="#d9d9d9" class="shard-path"/>
+              <path d="M210 760 C160 660 150 540 180 430 L600 500 L210 760 Z" fill="#cfcfcf" class="shard-path"/>
+              <path d="M180 430 C200 270 330 150 480 150 L600 500 L180 430 Z" fill="#fff" class="shard-path"/>
+            </g>
+            <circle cx="600" cy="500" r="6" fill="#C8102E"/>
+          </svg>
+        </div>
+
+        <div style="position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); text-align:center; max-width:1400px; z-index:5;">
+          <h2 class="display" style="font-size:84px; color:#fff; margin:0;" data-enter>
+            你看到的那张脸，
+          </h2>
+          <h2 class="display" style="font-size:120px; color:var(--blood); margin:14px 0 0;" data-enter data-delay="0.12">
+            是一百张脸训练出来的。
+          </h2>
+          <div style="height:2px; width:200px; background:var(--blood); margin:44px auto 30px" data-enter data-delay="0.22"></div>
+          <p class="t-serif" style="font-size:30px; color:#e8c8c8; line-height:1.6; margin:0;" data-enter data-delay="0.3">
+            屏幕那头不是一个人，是一整个窝点。<br/>
+            警方跨省追查，抓获嫌疑人——那张"老友"的脸，<br/>
+            属于一群从未见过面的陌生人，和一台服务器。
+          </p>
+        </div>
+
+        <div class="pageno">07 / 09</div>
+      </div>
+    </section>
+
+    <!-- ===================== SLIDE 8 · REFLECTION ===================== -->
+    <section class="slide light reflection-bg" data-index="7" data-label="传播反思">
+      <div class="stage">
+        <div class="corner-tl">
+          <div class="kicker" style="color:var(--blood)" data-enter>08 / 新闻传播学追问 / REFLECTION</div>
+        </div>
+
+        <div style="position:absolute; left:120px; top:150px;">
+          <h2 class="t-serif" style="font-size:76px; font-weight:900; margin:0; line-height:1.1;" data-enter>
+            当<span style="color:var(--blood)">眼见</span>不再为实
+          </h2>
+          <p class="t-sans" style="font-size:19px; color:#444; margin-top:20px; max-width:700px; line-height:1.8;" data-enter data-delay="0.1">
+            深度伪造技术把"有图有真相"推下了神坛。新闻、证据、信任——都在被重新定义。
+          </p>
+        </div>
+
+        <div style="position:absolute; left:120px; right:120px; top:360px; display:grid; grid-template-columns:1fr 1fr; gap:28px;">
+          <div class="qcard" data-enter>
+            <div class="qmark">?</div>
+            <div class="qnum">Q 01</div>
+            <div class="qtext">当视频证据可被轻易伪造，<br/>新闻真实性的根基如何捍卫？</div>
+          </div>
+          <div class="qcard" data-enter data-delay="0.08">
+            <div class="qmark">?</div>
+            <div class="qnum">Q 02</div>
+            <div class="qtext">"深度伪造"普及之后，<br/>媒介素养究竟意味着什么？</div>
+          </div>
+          <div class="qcard" data-enter data-delay="0.16">
+            <div class="qmark">?</div>
+            <div class="qnum">Q 03</div>
+            <div class="qtext">技术平台的责任，<br/>止于"提供工具"吗？</div>
+          </div>
+          <div class="qcard" data-enter data-delay="0.24">
+            <div class="qmark">?</div>
+            <div class="qnum">Q 04</div>
+            <div class="qtext">我们是否需要<br/>重新学习"怀疑"？</div>
+          </div>
+        </div>
+
+        <div class="pageno">08 / 09</div>
+      </div>
+    </section>
+
+    <!-- ===================== SLIDE 9 · CLOSING ===================== -->
+    <section class="slide closing-bg" data-index="8" data-label="结尾引语">
+      <div class="stage">
+        <div style="position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); text-align:center; max-width:1300px;">
+          <div style="width:2px; height:90px; background:var(--blood); margin:0 auto 60px" data-draw></div>
+          <p class="closing-quote" style="color:#fff; margin:0;" data-enter>
+            在一个脸可以被制造的时代，
+          </p>
+          <p class="closing-quote" style="color:#fff; margin:20px 0 0;" data-enter data-delay="0.12">
+            真相，成了<span style="color:var(--blood)">最昂贵的奢侈品</span>。
+          </p>
+          <div style="height:1px; width:120px; background:rgba(255,255,255,.3); margin:56px auto 26px" data-enter data-delay="0.25"></div>
+          <p class="t-mono" style="font-size:13px; color:rgba(255,255,255,.5); letter-spacing:.3em; margin:0;" data-enter data-delay="0.35">
+            案件档案系列 · AI 换脸诈骗第一案 · 完
+          </p>
+        </div>
+
+        <!-- magpie mark -->
+        <svg style="position:absolute; bottom:90px; left:50%; transform:translateX(-50%); width:90px; opacity:.5" viewBox="0 0 200 120" data-enter data-delay="0.45">
+          <path fill="#fff" d="M20 62 C45 32 88 22 132 30 C172 37 192 50 198 58 C190 64 172 70 142 72 C162 80 178 90 186 100 C160 96 128 92 98 90 C70 96 44 88 24 72 C14 68 12 65 20 62 Z"/>
+        </svg>
+
+        <div class="pageno">09 / 09</div>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<!-- fixed UI -->
+<div class="ui-layer">
+  <div class="brand clickable" style="pointer-events:auto">案件档案<span class="dot"> · </span>AI 换脸诈骗第一案</div>
+  <div class="nav-btn nav-prev clickable" id="prevBtn" aria-label="上一页"><i class="fa-solid fa-chevron-left"></i></div>
+  <div class="nav-btn nav-next clickable" id="nextBtn" aria-label="下一页"><i class="fa-solid fa-chevron-right"></i></div>
+  <div class="indicator">
+    <span class="num" id="pageNum">01 / 09</span>
+    <span class="progress"><i id="progressBar"></i></span>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  gsap.registerPlugin(ScrollTrigger);
+
+  /* ---------- 16:9 stage scaling ---------- */
+  function fitStage(){
+    var fit = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+    document.documentElement.style.setProperty('--fit', fit);
+  }
+  fitStage();
+
+  /* ---------- build mosaic cells (slide 3) ---------- */
+  (function(){
+    var cells = document.getElementById('cells');
+    if(!cells) return;
+    var svgNS = "http://www.w3.org/2000/svg";
+    for(var y=0; y<760; y+=38){
+      for(var x=0; x<760; x+=38){
+        // only render a subset to suggest a face; pseudo-random density
+        var r = Math.sin(x*12.9898 + y*78.233) * 43758.5453;
+        var v = r - Math.floor(r);
+        if(v > 0.45){
+          var rect = document.createElementNS(svgNS,'rect');
+          rect.setAttribute('x', x); rect.setAttribute('y', y);
+          rect.setAttribute('width', 34); rect.setAttribute('height', 34);
+          rect.setAttribute('fill', v > 0.8 ? '#6E8CA6' : '#2a3a4a');
+          rect.setAttribute('opacity', (0.25 + v*0.6).toFixed(2));
+          cells.appendChild(rect);
+        }
+      }
+    }
+  })();
+
+  /* ---------- build crowd figures (slide 7) ---------- */
+  (function(){
+    var crowd = document.querySelector('.crowd');
+    if(!crowd) return;
+    var svgNS = "http://www.w3.org/2000/svg";
+    for(var row=0; row<3; row++){
+      for(var i=0; i<11; i++){
+        var cx = 120 + i*95 + (row%2)*40;
+        var cy = 520 + row*130;
+        var g = document.createElementNS(svgNS,'g');
+        var c = document.createElementNS(svgNS,'circle');
+        c.setAttribute('cx',cx); c.setAttribute('cy',cy-30); c.setAttribute('r',22);
+        var b = document.createElementNS(svgNS,'path');
+        b.setAttribute('d','M'+(cx-32)+' '+(cy+90)+' C'+(cx-40)+' '+(cy+10)+' '+(cx-10)+' '+(cy-5)+' '+cx+' '+(cy-5)+' C'+(cx+10)+' '+(cy-5)+' '+(cx+40)+' '+(cy+10)+' '+(cx+32)+' '+(cy+90)+' Z');
+        g.appendChild(c); g.appendChild(b);
+        crowd.appendChild(g);
+      }
+    }
+  })();
+
+  /* ---------- horizontal master (NO native page scroll -> zero vertical leakage) ----------
+     The track is moved by a paused master tween whose `progress` we drive directly.
+     Per-slide entrances are wired with ScrollTrigger + containerAnimation, and we call
+     ScrollTrigger.update() as progress changes so triggers fire deterministically.
+     This avoids the snap-vs-programmatic-scroll race entirely. */
+  var track = document.getElementById('track');
+  var slides = gsap.utils.toArray('.slide');
+  var N = slides.length;
+  var current = 0;
+
+  function getRange(){ return Math.max(0, track.scrollWidth - window.innerWidth); }
+
+  var master = gsap.to(track, {
+    x: function(){ return -getRange(); },
+    ease: 'none',
+    paused: true
+  });
+
+  function syncTriggers(){ ScrollTrigger.update(); }
+
+  /* ---------- per-slide entrance (ScrollTrigger + containerAnimation) ---------- */
+  var entranceTls = [];
+  var microTimelines = new WeakMap();
+
+  slides.forEach(function(slide, i){
+    var tl = gsap.timeline({
+      paused: true,
+      scrollTrigger: {
+        trigger: slide,
+        containerAnimation: master,
+        start: 'left center',
+        toggleActions: 'play none none reverse',
+        onEnter: function(){ setActive(i); startMicros(slide); },
+        onEnterBack: function(){ setActive(i); startMicros(slide); },
+        onLeave: function(){ pauseMicros(slide); },
+        onLeaveBack: function(){ pauseMicros(slide); }
+      }
+    });
+    entranceTls.push(tl);
+
+    // entrance elements (explicit fromTo so clip-path reveal is deterministic on play + reverse)
+    var enterEls = slide.querySelectorAll('[data-enter]:not([data-draw])');
+    if(enterEls.length){
+      tl.fromTo(enterEls, {
+        y: 50,
+        opacity: 0,
+        clipPath: 'inset(100% 0 0 0)'
+      }, {
+        y: 0,
+        opacity: 1,
+        clipPath: 'inset(0% 0 0 0)',
+        duration: 0.85,
+        ease: 'power3.out',
+        immediateRender: true,
+        stagger: function(index, el){
+          var d = parseFloat(el.getAttribute('data-delay') || 0);
+          return d + index * 0.04;
+        }
+      }, 0);
+    }
+
+    // SVG draw elements
+    var drawEls = slide.querySelectorAll('[data-draw]');
+    if(drawEls.length){
+      drawEls.forEach(function(p){
+        var len = 0;
+        try { len = p.getTotalLength(); } catch(e){ len = 1200; }
+        gsap.set(p, { strokeDasharray: len, strokeDashoffset: len });
+      });
+      tl.to(drawEls, {
+        strokeDashoffset: 0,
+        duration: 1.1,
+        ease: 'power2.inOut',
+        stagger: 0.12
+      }, 0.15);
+    }
+
+    // slide 7 crowd reveal (negative/positive flip)
+    if(i === 6){
+      var crowd = slide.querySelector('.crowd');
+      var shards = slide.querySelectorAll('.shard-path');
+      tl.set(crowd, { opacity: 0 }, 0);
+      tl.to(shards, { x: '+=18', y: '-=12', rotation: 4, duration: 0.7, ease: 'power2.out', stagger: 0.05 }, 0.3);
+      tl.to(shards, { opacity: 0.15, duration: 0.6, ease: 'power2.out' }, 0.5);
+      tl.to(crowd, { opacity: 0.55, duration: 0.8, ease: 'power2.out' }, 0.55);
+    }
+  });
+
+  /* ---------- active state + UI ---------- */
+  var pageNum = document.getElementById('pageNum');
+  var progressBar = document.getElementById('progressBar');
+
+  function pad(n){ return (n < 10 ? '0' : '') + n; }
+  function setActive(i){
+    current = i;
+    slides.forEach(function(s, idx){ s.classList.toggle('is-active', idx === i); });
+    if(pageNum) pageNum.textContent = pad(i+1) + ' / ' + pad(N);
+    if(progressBar) progressBar.style.width = ((i+1)/N*100) + '%';
+  }
+
+  /* ---------- micro animations (≤3 groups per key slide) ---------- */
+  function ensureMicros(slide){
+    if(microTimelines.has(slide)) return microTimelines.get(slide);
+    var list = [];
+    var idx = parseInt(slide.getAttribute('data-index'), 10);
+
+    // cover: particles + line pulse
+    if(idx === 0){
+      var field = slide.querySelector('.particle-field');
+      if(field){
+        for(var k=0; k<22; k++){
+          var dot = document.createElement('span');
+          dot.className = 'particle';
+          var left = Math.random()*100;
+          var top = Math.random()*100;
+          var dur = 5 + Math.random()*6;
+          gsap.set(dot, { left: left+'%', top: top+'%', opacity: 0 });
+          field.appendChild(dot);
+          gsap.to(dot, { y: -120 - Math.random()*160, opacity: 0.8, duration: dur, repeat: -1, ease: 'none', delay: Math.random()*dur });
+        }
+      }
+      var seam = slide.querySelector('.face-seam');
+      if(seam){
+        var pulse = gsap.fromTo(seam, { opacity: 0.4 }, { opacity: 1, duration: 1.8, repeat: -1, yoyo: true, ease: 'sine.inOut' });
+        list.push(pulse);
+      }
+    }
+
+    // intersection: seam glow pulse
+    if(idx === 4){
+      var sv = slide.querySelector('.seam-v');
+      if(sv){ list.push(gsap.fromTo(sv, { opacity: 0.5 }, { opacity: 1, duration: 1.4, repeat: -1, yoyo: true, ease: 'sine.inOut' })); }
+    }
+
+    // reveal: crowd subtle breathing
+    if(idx === 6){
+      var crowd = slide.querySelector('.crowd');
+      if(crowd){ list.push(gsap.fromTo(crowd, { opacity: 0.5 }, { opacity: 0.75, duration: 2.2, repeat: -1, yoyo: true, ease: 'sine.inOut' })); }
+    }
+
+    // closing: quote line breathing
+    if(idx === 8){
+      var q = slide.querySelector('.closing-quote');
+      if(q){ list.push(gsap.fromTo(q, { opacity: 0.85 }, { opacity: 1, duration: 3, repeat: -1, yoyo: true, ease: 'sine.inOut' })); }
+    }
+
+    list.forEach(function(t){ t.pause(); });
+    microTimelines.set(slide, list);
+    return list;
+  }
+  function startMicros(slide){
+    ensureMicros(slide).forEach(function(t){ t.play(); });
+  }
+  function pauseMicros(slide){
+    if(microTimelines.has(slide)) microTimelines.get(slide).forEach(function(t){ t.pause(); });
+  }
+
+  /* ---------- init ---------- */
+  ScrollTrigger.refresh();
+  syncTriggers();
+  setActive(0);
+  startMicros(slides[0]);
+  // guarantee the cover entrance renders even if the first trigger update is deferred
+  if(entranceTls[0]) entranceTls[0].play(0);
+
+  window.addEventListener('resize', function(){
+    fitStage();
+    master.invalidate();   // re-eval the horizontal range for the new viewport, keeping progress
+    ScrollTrigger.refresh();
+    syncTriggers();
+  });
+
+  /* ---------- navigation: drive the master tween's progress ---------- */
+  var progTween = null;
+  var TRANSITION = 0.85; // cinematic cut: 0.6–1.0s, ease power2.inOut
+
+  function goTo(i){
+    i = Math.max(0, Math.min(N - 1, i));
+    current = i;                 // authoritative: only goTo/step mutate the active index
+    setActive(i);                // update indicator instantly (no waiting on onEnter)
+    if(progTween) progTween.kill();
+    progTween = gsap.to(master, {
+      progress: i / (N - 1),
+      duration: TRANSITION,
+      ease: 'power2.inOut',
+      onUpdate: syncTriggers,
+      onComplete: syncTriggers
+    });
+  }
+
+  var navLock = false;
+  function step(dir){
+    if(navLock) return;
+    navLock = true;
+    goTo(current + dir);        // current is authoritative -> exactly one page per press
+    setTimeout(function(){ navLock = false; }, 600);
+  }
+
+  // on-screen arrows
+  document.getElementById('nextBtn').addEventListener('click', function(){ step(1); });
+  document.getElementById('prevBtn').addEventListener('click', function(){ step(-1); });
+
+  // keyboard (ignore OS auto-repeat so one press = exactly one page)
+  document.addEventListener('keydown', function(e){
+    if(e.repeat) return;
+    switch(e.key){
+      case 'ArrowRight': case 'ArrowDown': case 'PageDown': case ' ':
+        e.preventDefault(); step(1); break;
+      case 'ArrowLeft': case 'ArrowUp': case 'PageUp':
+        e.preventDefault(); step(-1); break;
+      case 'Home': e.preventDefault(); goTo(0); break;
+      case 'End':  e.preventDefault(); goTo(N - 1); break;
+      case 'f': case 'F':
+        if(!document.fullscreenElement){ document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); }
+        else { document.exitFullscreen && document.exitFullscreen(); }
+        break;
+    }
+  });
+
+  // mouse wheel / trackpad swipe
+  window.addEventListener('wheel', function(e){
+    e.preventDefault();
+    if(navLock) return;
+    step((e.deltaY > 0 || e.deltaX > 0) ? 1 : -1);
+  }, { passive: false });
+
+  // click left/right 30% of screen to navigate
+  document.addEventListener('click', function(e){
+    if(e.target.closest('.nav-btn') || e.target.closest('.ui-layer .clickable')) return;
+    var x = e.clientX;
+    if(x < window.innerWidth * 0.3) step(-1);
+    else if(x > window.innerWidth * 0.7) step(1);
+  });
+})();
+</script>
+</body>
+</html>

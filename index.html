@@ -17,9 +17,9 @@
           mono:  ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
         },
         colors: {
-          ink:   '#000000',
-          paper: '#F4EFE6',
-          blood: '#C8102E',
+          ink:   '#0C0C0F',
+          paper: '#F2ECE2',
+          blood: '#A8324A',
           cool:  '#6E8CA6',
           warm:  '#C9A66B',
           muted: '#8E8E8E',
@@ -43,12 +43,13 @@
 
 <style>
   :root{
-    --ink:#000000; --paper:#F4EFE6; --blood:#C8102E;
-    --cool:#6E8CA6; --warm:#C9A66B; --muted:#8E8E8E;
+    --ink:#0C0C0F; --ink-2:#141419; --paper:#F2ECE2;
+    --blood:#A8324A; --blood-deep:#771E31; --blood-soft:#DFA6AF;
+    --cool:#7E9AB2; --warm:#C6A97A; --muted:#8E8E8E;
     --fit: 1;
   }
   *{ box-sizing:border-box; }
-  html,body{ margin:0; padding:0; background:#000; color:#fff; font-family:'Noto Sans SC',sans-serif; -webkit-font-smoothing:antialiased; overflow:hidden; height:100%; }
+  html,body{ margin:0; padding:0; background:var(--ink); color:#F5F3EF; font-family:'Noto Sans SC',sans-serif; -webkit-font-smoothing:antialiased; overflow:hidden; height:100%; }
   html{ scroll-behavior:auto; }
   body{ overscroll-behavior:none; }
   /* hide scrollbars but keep scroll functional */
@@ -75,8 +76,8 @@
   }
   @keyframes grain{ 0%{transform:translate(0,0)} 33%{transform:translate(-2%,1%)} 66%{transform:translate(1%,-2%)} 100%{transform:translate(0,0)} }
   .vignette{ position:fixed; inset:0; pointer-events:none; z-index:55;
-    background:radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.55) 100%); }
-  .seam{ position:fixed; top:0; bottom:0; left:50%; width:1px; background:linear-gradient(to bottom, transparent, rgba(200,16,46,.5), transparent); z-index:50; pointer-events:none; }
+    background:radial-gradient(ellipse at center, transparent 58%, rgba(6,6,9,.42) 100%); }
+  .seam{ position:fixed; top:0; bottom:0; left:50%; width:1px; background:linear-gradient(to bottom, transparent, rgba(168,50,74,.42), transparent); z-index:50; pointer-events:none; }
 
   /* ---------- type helpers ---------- */
   .t-serif{ font-family:'Noto Serif SC',Georgia,serif; }
@@ -96,7 +97,7 @@
   .reveal{ display:inline-block; }
 
   /* ---------- slide 1 cover ---------- */
-  .cover-bg{ background:#000; }
+  .cover-bg{ background:radial-gradient(120% 90% at 72% 45%, #17171C 0%, #0B0B0E 62%, #08080A 100%); }
   .face-wrap{ position:absolute; right:-40px; top:50%; transform:translateY(-50%); width:1100px; height:1000px; opacity:.92; }
   .face-seam{ position:absolute; top:0; bottom:0; left:50%; width:2px; background:var(--blood); z-index:3; }
   .pixel-grid{ position:absolute; inset:0; background-image:linear-gradient(rgba(110,140,166,.12) 1px, transparent 1px), linear-gradient(90deg, rgba(110,140,166,.12) 1px, transparent 1px); background-size:34px 34px; mask-image:linear-gradient(90deg, transparent 30%, #000 70%); -webkit-mask-image:linear-gradient(90deg, transparent 30%, #000 70%); }
@@ -108,30 +109,30 @@
 
   /* ---------- slide 2 summary (paper) ---------- */
   .paper-bg{ background:var(--paper); color:var(--ink); }
-  .paper-lines{ position:absolute; inset:0; background-image:repeating-linear-gradient(transparent, transparent 47px, rgba(200,16,46,.10) 47px, rgba(200,16,46,.10) 48px); opacity:.7; }
+  .paper-lines{ position:absolute; inset:0; background-image:repeating-linear-gradient(transparent, transparent 47px, rgba(168,50,74,.09) 47px, rgba(168,50,74,.09) 48px); opacity:.7; }
   .stamp{ position:absolute; top:70px; right:90px; border:3px solid var(--blood); color:var(--blood); padding:8px 18px; font-family:'JetBrains Mono',monospace; font-weight:700; letter-spacing:.3em; transform:rotate(-8deg); font-size:18px; }
   .fact{ display:grid; grid-template-columns:180px 1fr; gap:24px; padding:22px 0; border-bottom:1px solid rgba(0,0,0,.18); align-items:baseline; }
   .fact dt{ font-family:'JetBrains Mono',monospace; font-size:13px; letter-spacing:.22em; color:var(--blood); text-transform:uppercase; }
   .fact dd{ margin:0; font-family:'Noto Serif SC',serif; font-size:30px; font-weight:600; }
 
   /* ---------- line A virtual ---------- */
-  .virtual-bg{ background:#05070a; }
+  .virtual-bg{ background:#0A0D12; }
   .mosaic{ position:absolute; right:60px; top:50%; transform:translateY(-50%); width:760px; height:760px; }
   .scanline{ position:absolute; inset:0; background:repeating-linear-gradient(0deg, rgba(110,140,166,.07) 0 2px, transparent 2px 4px); pointer-events:none; }
   .kw{ font-family:'Noto Serif SC',serif; font-weight:700; color:var(--cool); opacity:.55; }
 
   /* ---------- line B real ---------- */
-  .real-bg{ background:#0a0806; }
+  .real-bg{ background:#100D09; }
   .warm-glow{ position:absolute; right:-120px; top:50%; transform:translateY(-50%); width:900px; height:900px; border-radius:50%; background:radial-gradient(circle, rgba(201,166,107,.28), transparent 62%); }
   .phone-figure{ position:absolute; right:180px; top:50%; transform:translateY(-50%); width:520px; height:820px; }
   .clock{ font-family:'JetBrains Mono',monospace; color:var(--warm); }
 
   /* ---------- intersection split ---------- */
-  .intersect-bg{ background:#000; }
+  .intersect-bg{ background:#0B0B0E; }
   .half{ position:absolute; top:0; bottom:0; width:50%; }
   .half.left{ left:0; background:linear-gradient(90deg, #070b10 0%, #0d141c 100%); }
   .half.right{ right:0; background:linear-gradient(90deg, #1a1209 0%, #0a0806 100%); }
-  .seam-v{ position:absolute; top:0; bottom:0; left:50%; width:3px; background:var(--blood); transform:translateX(-50%); z-index:4; box-shadow:0 0 30px rgba(200,16,46,.6); }
+  .seam-v{ position:absolute; top:0; bottom:0; left:50%; width:3px; background:var(--blood); transform:translateX(-50%); z-index:4; box-shadow:0 0 30px rgba(168,50,74,.55); }
   .tl-item{ display:flex; gap:18px; align-items:flex-start; margin:26px 0; }
   .tl-num{ font-family:'JetBrains Mono',monospace; font-size:13px; color:var(--blood); min-width:26px; padding-top:4px; }
   .tl-text{ font-family:'Noto Serif SC',serif; font-size:24px; color:#fff; }
@@ -139,7 +140,7 @@
   .half.right .tl-text{ color:#f0e4cf; }
 
   /* ---------- evidence close-up ---------- */
-  .evidence-bg{ background:#060606; }
+  .evidence-bg{ background:#0C0C0E; }
   .screen-frame{ position:absolute; right:120px; top:50%; transform:translateY(-50%); width:760px; height:520px; border:1px solid rgba(255,255,255,.18); background:#0a0a0a; overflow:hidden; }
   .annot{ position:absolute; }
   .annot circle{ fill:none; stroke:var(--blood); stroke-width:2; }
@@ -149,7 +150,7 @@
   .magnifier::after{ content:''; position:absolute; width:60px; height:6px; background:#fff; bottom:-22px; right:-18px; transform:rotate(45deg); border-radius:3px; }
 
   /* ---------- reveal ---------- */
-  .reveal-bg{ background:linear-gradient(135deg, #1a0006 0%, #000 60%); }
+  .reveal-bg{ background:linear-gradient(135deg, #1E1014 0%, #0D0D11 62%); }
   .face-shatter{ position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:1200px; height:1000px; }
   .shard{ position:absolute; background:#fff; opacity:.9; }
   .crowd-sil{ position:absolute; left:50%; top:62%; transform:translate(-50%,-50%); width:900px; height:400px; opacity:0; }
@@ -162,7 +163,7 @@
   .qtext{ font-family:'Noto Serif SC',serif; font-weight:600; font-size:30px; line-height:1.45; margin-top:30px; }
 
   /* ---------- closing ---------- */
-  .closing-bg{ background:#000; }
+  .closing-bg{ background:#0B0B0E; }
   .closing-quote{ font-family:'Noto Serif SC',serif; font-weight:500; font-size:54px; line-height:1.6; letter-spacing:.02em; }
 
   /* ---------- fixed UI ---------- */
@@ -178,6 +179,17 @@
   .progress > i{ position:absolute; left:0; top:0; bottom:0; width:0%; background:var(--blood); }
   .brand{ position:absolute; top:26px; left:34px; font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:.4em; color:rgba(255,255,255,.5); }
   .brand .dot{ color:var(--blood); }
+
+  /* ---------- cinematic transition curtain (three sweeping bands) ---------- */
+  .curtain{ position:fixed; inset:0; z-index:64; pointer-events:none; overflow:hidden; }
+  .curtain-band{ position:absolute; left:0; width:100%; height:34%; transform:translate3d(-115%,0,0); will-change:transform; backface-visibility:hidden; }
+  .curtain-band.b1{ top:0;    background:linear-gradient(90deg,#101014 0%,#191920 100%); }
+  .curtain-band.b2{ top:33%;  height:34%; background:linear-gradient(90deg,var(--blood-deep) 0%,var(--blood) 55%,var(--blood-deep) 100%); }
+  .curtain-band.b3{ bottom:0; background:linear-gradient(90deg,#101014 0%,#191920 100%); }
+  .curtain-band::after{ content:''; position:absolute; top:0; bottom:0; right:0; width:1px; background:rgba(245,243,239,.18); }
+
+  /* 3D flip target */
+  [data-visual]{ transform-origin:center center; will-change:transform; }
 </style>
 </head>
 
@@ -185,6 +197,13 @@
 <!-- fixed cinematic overlays -->
 <div class="grain"></div>
 <div class="vignette"></div>
+
+<!-- transition curtain -->
+<div class="curtain" id="curtain">
+  <div class="curtain-band b1"></div>
+  <div class="curtain-band b2"></div>
+  <div class="curtain-band b3"></div>
+</div>
 
 <!-- horizontal scroll track -->
 <div class="h-scroll">
@@ -195,7 +214,7 @@
       <div class="stage">
         <div class="pixel-grid"></div>
         <!-- giant profile silhouette, split by red seam -->
-        <div class="face-wrap">
+        <div class="face-wrap" data-visual>
           <svg viewBox="0 0 1000 1000" width="100%" height="100%" aria-hidden="true">
             <defs>
               <linearGradient id="faceg" x1="0" x2="1">
@@ -209,10 +228,10 @@
               <path d="M560 120 C720 120 840 250 850 420 C858 560 820 700 720 800 C700 880 640 925 560 930 L560 120 Z"/>
               <path d="M560 120 C440 120 360 210 340 340 C320 450 350 560 340 640 C300 660 270 690 250 740 C235 780 260 820 320 830 L380 830 C400 880 440 915 500 930 L560 930 L560 120 Z"/>
               <!-- nose lips chin suggestion (subtle negative) -->
-              <path d="M560 430 C520 440 500 470 505 510 C510 540 540 555 560 552 Z" fill="#000" opacity=".5"/>
+              <path d="M560 430 C520 440 500 470 505 510 C510 540 540 555 560 552 Z" fill="#0C0C0F" opacity=".5"/>
             </g>
             <!-- red seam line -->
-            <line x1="560" y1="120" x2="560" y2="930" stroke="#C8102E" stroke-width="3" data-draw/>
+            <line x1="560" y1="120" x2="560" y2="930" stroke="#A8324A" stroke-width="3" data-draw/>
           </svg>
           <div class="face-seam"></div>
         </div>
@@ -303,7 +322,7 @@
         </div>
 
         <!-- mosaic pixel face -->
-        <div class="mosaic" data-enter data-delay="0.2">
+        <div class="mosaic" data-enter data-delay="0.2" data-visual>
           <svg viewBox="0 0 760 760" width="100%" height="100%">
             <defs>
               <mask id="facemask">
@@ -317,7 +336,7 @@
               <g id="cells"></g>
             </g>
             <path d="M380 90 C520 90 640 200 660 360 C676 490 640 620 540 700 C510 760 450 800 380 800 C310 800 250 760 220 700 C120 620 84 490 100 360 C120 200 240 90 380 90 Z" fill="none" stroke="#6E8CA6" stroke-width="1.5" opacity=".8"/>
-            <line x1="380" y1="90" x2="380" y2="800" stroke="#C8102E" stroke-width="2" data-draw/>
+            <line x1="380" y1="90" x2="380" y2="800" stroke="#A8324A" stroke-width="2" data-draw/>
           </svg>
         </div>
 
@@ -362,7 +381,7 @@
         </div>
 
         <!-- figure with glowing phone -->
-        <div class="phone-figure" data-enter data-delay="0.15">
+        <div class="phone-figure" data-enter data-delay="0.15" data-visual>
           <svg viewBox="0 0 520 820" width="100%" height="100%">
             <defs>
               <radialGradient id="screenlight" cx="50%" cy="50%" r="50%">
@@ -414,8 +433,8 @@
     <!-- ===================== SLIDE 5 · INTERSECTION ===================== -->
     <section class="slide intersect-bg" data-index="4" data-label="双线交汇">
       <div class="stage">
-        <div class="half left"></div>
-        <div class="half right"></div>
+        <div class="half left" data-visual></div>
+        <div class="half right" data-visual></div>
         <div class="seam-v" data-draw></div>
 
         <div style="position:absolute; top:80px; left:0; right:0; text-align:center; z-index:5;">
@@ -470,7 +489,7 @@
         </h2>
 
         <!-- screen capture frame -->
-        <div class="screen-frame" data-enter data-delay="0.15">
+        <div class="screen-frame" data-enter data-delay="0.15" data-visual>
           <!-- distorted face mock -->
           <svg viewBox="0 0 760 520" width="100%" height="100%">
             <rect width="760" height="520" fill="#111"/>
@@ -485,12 +504,12 @@
               <path d="M340 360 Q380 380 420 360" stroke="#0a0a0a" stroke-width="6" fill="none"/>
             </g>
             <!-- glitch blocks -->
-            <g fill="#C8102E" opacity=".7">
+            <g fill="#A8324A" opacity=".7">
               <rect x="300" y="220" width="40" height="6"/>
               <rect x="420" y="300" width="55" height="5"/>
               <rect x="330" y="380" width="80" height="4"/>
             </g>
-            <g stroke="#C8102E" stroke-width="2" fill="none" opacity=".6">
+            <g stroke="#A8324A" stroke-width="2" fill="none" opacity=".6">
               <path d="M250 180 L250 140" data-draw/>
               <path d="M520 300 L560 300" data-draw/>
               <path d="M330 430 L330 470" data-draw/>
@@ -538,7 +557,7 @@
         </div>
 
         <!-- shattering face + crowd behind -->
-        <div class="face-shatter">
+        <div class="face-shatter" data-visual>
           <svg viewBox="0 0 1200 1000" width="100%" height="100%">
             <!-- crowd of tiny figures behind (negative/positive flip) -->
             <g class="crowd" fill="#3a0a14" opacity="0">
@@ -553,7 +572,7 @@
               <path d="M210 760 C160 660 150 540 180 430 L600 500 L210 760 Z" fill="#cfcfcf" class="shard-path"/>
               <path d="M180 430 C200 270 330 150 480 150 L600 500 L180 430 Z" fill="#fff" class="shard-path"/>
             </g>
-            <circle cx="600" cy="500" r="6" fill="#C8102E"/>
+            <circle cx="600" cy="500" r="6" fill="#A8324A"/>
           </svg>
         </div>
 
@@ -885,30 +904,76 @@
     syncTriggers();
   });
 
-  /* ---------- navigation: drive the master tween's progress ---------- */
-  var progTween = null;
-  var TRANSITION = 0.85; // cinematic cut: 0.6–1.0s, ease power2.inOut
+  /* ---------- navigation: curtain wipe + imagery 3D flip ---------- */
+  var curtainEl = document.getElementById('curtain');
+  var bands = curtainEl ? gsap.utils.toArray('.curtain-band') : [];
+  var animating = false;
 
-  function goTo(i){
-    i = Math.max(0, Math.min(N - 1, i));
-    current = i;                 // authoritative: only goTo/step mutate the active index
-    setActive(i);                // update indicator instantly (no waiting on onEnter)
-    if(progTween) progTween.kill();
-    progTween = gsap.to(master, {
-      progress: i / (N - 1),
-      duration: TRANSITION,
-      ease: 'power2.inOut',
-      onUpdate: syncTriggers,
-      onComplete: syncTriggers
-    });
+  function visualsOf(idx){
+    return (slides[idx] ? slides[idx].querySelectorAll('[data-visual]') : []);
   }
 
-  var navLock = false;
+  function goTo(i, instant){
+    i = Math.max(0, Math.min(N - 1, i));
+    if(i === current) return;
+
+    // jump with no transition (initial / Home / End fallback)
+    if(instant){
+      master.progress(i / (N - 1));
+      syncTriggers();
+      setActive(i);
+      current = i;
+      return;
+    }
+    if(animating) return;
+    animating = true;
+
+    var fromIdx = current;
+    var dir = i > fromIdx ? 1 : -1;
+    var outEls = visualsOf(fromIdx);
+    var inEls = visualsOf(i);
+
+    // 1) push the outgoing imagery away, so motion reads as continuous
+    if(outEls.length){
+      gsap.to(outEls, {
+        x: dir * -70, rotateY: dir * 12, scale: 0.94,
+        transformPerspective: 1500,
+        duration: 0.34, ease: 'power2.in', overwrite: 'auto'
+      });
+    }
+
+    // 2) sweeping bands: cover -> swap page -> reveal with 3D flip
+    gsap.set(bands, { x: 0, xPercent: dir > 0 ? 115 : -115 });
+    var tl = gsap.timeline({
+      defaults: { ease: 'power2.inOut' },
+      onComplete: function(){ animating = false; }
+    });
+
+    tl.to(bands, { xPercent: 0, duration: 0.30, stagger: 0.045 })
+      .add(function(){
+        // page swap happens fully hidden behind the bands
+        master.progress(i / (N - 1));
+        syncTriggers();
+        setActive(i);
+        current = i;
+        if(inEls.length){
+          gsap.killTweensOf(inEls);
+          gsap.set(inEls, {
+            transformPerspective: 1500,
+            rotateY: dir * 24, x: dir * 110, scale: 1.05
+          });
+        }
+      })
+      .to(bands, { xPercent: dir > 0 ? -115 : 115, duration: 0.40, stagger: 0.045 }, '+=0.02');
+
+    if(inEls.length){
+      tl.to(inEls, { rotateY: 0, x: 0, scale: 1, duration: 0.78, ease: 'expo.out', stagger: 0.06 }, '-=0.42');
+    }
+  }
+
   function step(dir){
-    if(navLock) return;
-    navLock = true;
-    goTo(current + dir);        // current is authoritative -> exactly one page per press
-    setTimeout(function(){ navLock = false; }, 600);
+    if(animating) return;
+    goTo(current + dir);
   }
 
   // on-screen arrows
@@ -935,7 +1000,7 @@
   // mouse wheel / trackpad swipe
   window.addEventListener('wheel', function(e){
     e.preventDefault();
-    if(navLock) return;
+    if(animating) return;
     step((e.deltaY > 0 || e.deltaX > 0) ? 1 : -1);
   }, { passive: false });
 
